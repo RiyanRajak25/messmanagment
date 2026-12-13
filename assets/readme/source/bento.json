@@ -1,0 +1,53 @@
+{
+  "eyebrow": "CORE CAPABILITIES",
+  "title": "Six Operational Guarantees Across the Depot Chain",
+  "cols": 2,
+  "cardHeight": 176,
+  "palette": {
+    "bg": "#141C10",
+    "card": "#1B2430",
+    "border": "#3A4728",
+    "fg": "#F5F7F4",
+    "muted": "#C8B88A",
+    "accent": "#D9A441",
+    "accent2": "#E8861A"
+  },
+  "cards": [
+    {
+      "tag": "01 RBAC",
+      "title": "Five Role Command Portals",
+      "body": "Admin HQ, Central Store Depot, Mess Caterer, Accounts Desk, and Contractor Portal with route guards.",
+      "accent": "#D9A441"
+    },
+    {
+      "tag": "02 LEDGER",
+      "title": "Derived Append-Only Stock",
+      "body": "Balances are computed strictly from receipts minus mess issues minus audited write-offs.",
+      "accent": "#E8861A"
+    },
+    {
+      "tag": "03 WIZARDS",
+      "title": "Over-Delivery & Draw Guards",
+      "body": "Real-time PO over-delivery validation, delivery challan capture, and daily pantry cap alerts.",
+      "accent": "#4F86B0"
+    },
+    {
+      "tag": "04 FORECAST",
+      "title": "Closed-Loop Demand Intelligence",
+      "body": "30-day ARIMA ration demand projections with depot deficit calculation and 8-week history.",
+      "accent": "#2E7D4F"
+    },
+    {
+      "tag": "05 SECURITY",
+      "title": "Client Defense Controls",
+      "body": "Input sanitization, XSS blocking, 5-attempt login cooldown, 15m idle lockout, and CSV masking.",
+      "accent": "#D9A441"
+    },
+    {
+      "tag": "06 MSW LAB",
+      "title": "Zero-Backend Browser Sandbox",
+      "body": "Simulated latency via Mock Service Worker v2 backed by persistent StorageEngine localStorage.",
+      "accent": "#E8861A"
+    }
+  ]
+}

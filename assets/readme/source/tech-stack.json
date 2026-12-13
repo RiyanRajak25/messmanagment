@@ -1,0 +1,28 @@
+{
+  "title": "Verified Application Stack",
+  "subtitle": "Typed React client, token-driven design system, and MSW local simulation runtime",
+  "cols": 4,
+  "palette": {
+    "bg": "#141C10",
+    "card": "#1B2430",
+    "border": "#3A4728",
+    "fg": "#F5F7F4",
+    "muted": "#C8B88A",
+    "accent": "#D9A441",
+    "accent2": "#4F86B0"
+  },
+  "items": [
+    { "name": "React 18", "slug": "react", "role": "Component UI" },
+    { "name": "TypeScript", "slug": "typescript", "role": "Strict Typing" },
+    { "name": "Vite 5", "slug": "vite", "role": "Dev & Bundle" },
+    { "name": "Tailwind CSS", "slug": "tailwindcss", "role": "Token Chrome" },
+    { "name": "Framer Motion", "slug": "framer", "role": "Transitions" },
+    { "name": "MSW v2", "slug": "mockserviceworker", "role": "API Intercept" },
+    { "name": "React Router", "slug": "reactrouter", "role": "Role Routes" },
+    { "name": "React Query", "slug": "reactquery", "role": "Cache & Sync" },
+    { "name": "Hook Form", "slug": "reacthookform", "role": "Form Flows" },
+    { "name": "Zod Schema", "slug": "zod", "role": "Input Parse" },
+    { "name": "Vitest", "slug": "vitest", "role": "38 Unit Tests" },
+    { "name": "Lucide Icons", "slug": "lucide", "role": "Status Icons" }
+  ]
+}

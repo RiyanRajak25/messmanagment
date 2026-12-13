@@ -1,0 +1,31 @@
+direction: down
+
+ui: "Five RBAC Role Consoles (src/roles/* & App.tsx)" {
+  grid-columns: 5
+  grid-gap: 14
+  admin: "/admin/*\nStation HQ"
+  store: "/store/*\nDepot & Wizards"
+  mess: "/mess/*\nDaily Draw"
+  finance: "/finance/*\nGrants & Payouts"
+  vendor: "/vendor/*\nSupplier Portal"
+}
+
+security: "Auth & Defense Boundary" {
+  grid-columns: 2
+  grid-gap: 24
+  auth: "AuthContext + RoleGuard\n8h JWT Expiry · 15m Idle Lockout"
+  sec: "Security Suite (src/utils/security.ts)\nSanitizer · 5-Try Sentinel · Masking"
+}
+
+msw: "Mock Service Worker v2 (/api/* handlers)\n150-350 ms Simulated Network Latency" {
+  shape: rectangle
+}
+
+engine: "StorageEngine & Derived Ledger (src/mocks/storage.ts)\nlocalStorage DB (31 SKUs · 3 Messes · 29 Seed Ledger Txs)\nBalance = Receipts - Issues - Audited Adjustments" {
+  shape: cylinder
+}
+
+ui -> security: "Sanitized Requests & Route Checks"
+security -> msw: "Authorized Bearer Calls"
+msw -> engine: "Debit / Credit Transactions & Audit Logs"
+engine -> ui: "Real-Time Derived Depot & Pantry Stock"

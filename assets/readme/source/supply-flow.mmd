@@ -1,0 +1,16 @@
+flowchart TB
+    subgraph S1 ["Stage 1 · Procurement to Depot Receipt"]
+        direction LR
+        PO["1. Raise Indent\n/store/create-po"] --> VENDOR["2. Supplier Dispatch\n/vendor/dispatch"] --> RECEIVE["3. Receive & QC\n/store/receive"]
+    end
+
+    subgraph S2 ["Stage 2 · Mess Quota to Fiscal Audit"]
+        direction LR
+        ISSUE["4. Issue Quota\n/store/issue"] --> MEAL["5. Daily Meal Draw\n/mess"] --> AUDIT["6. Finance & Audit\n/finance + audit"]
+    end
+
+    FORECAST["7. Seasonal ARIMA Forecast (91.4% Fit)\n/admin/forecast · 30-Day Deficit Indents"]
+
+    S1 --> S2
+    S2 --> FORECAST
+    FORECAST -.->|"Next Indent Cycle"| S1
