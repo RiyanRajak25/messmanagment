@@ -39,6 +39,7 @@ import {
   User,
 } from 'lucide-react';
 import { UserProfileModal } from '../UserProfileModal';
+import { runtimeConfig } from '../../config/runtime';
 
 interface SidebarNavItem {
   label: string;
@@ -142,7 +143,7 @@ export const Sidebar: React.FC = () => {
         setIsHovered(false);
         setShowRoleMenu(false);
       }}
-      className={`fixed top-0 left-0 bottom-0 z-50 h-screen bg-olive-deep text-snow flex flex-col justify-between border-r border-sand/30 shadow-elevation transition-all duration-300 ease-in-out select-none font-body ${
+      className={`hidden xl:flex fixed top-0 left-0 bottom-0 z-50 h-screen bg-olive-deep text-snow flex-col justify-between border-r border-sand/30 shadow-elevation transition-all duration-300 ease-in-out select-none font-body ${
         isHovered ? 'w-80' : 'w-20'
       }`}
     >
@@ -184,7 +185,8 @@ export const Sidebar: React.FC = () => {
           <div className="relative">
             <button
               type="button"
-              onClick={() => setShowRoleMenu(!showRoleMenu)}
+              onClick={() => runtimeConfig.useMockApi && setShowRoleMenu(!showRoleMenu)}
+              disabled={!runtimeConfig.useMockApi}
               className={`w-full rounded-control transition-all flex items-center gap-3 text-left ${
                 isHovered
                   ? 'p-2.5 bg-olive/50 hover:bg-olive/70 border border-sand/40'
@@ -210,11 +212,11 @@ export const Sidebar: React.FC = () => {
                 </div>
               )}
 
-              {isHovered && <ChevronDown className="w-3.5 h-3.5 text-sand shrink-0" />}
+              {isHovered && runtimeConfig.useMockApi && <ChevronDown className="w-3.5 h-3.5 text-sand shrink-0" />}
             </button>
 
             {/* Appointment Switcher Popover */}
-            {showRoleMenu && isHovered && (
+            {showRoleMenu && isHovered && runtimeConfig.useMockApi && (
               <div className="absolute top-full left-0 mt-1.5 w-72 rounded-card bg-night border border-sand/40 shadow-elevation p-2 z-50 flex flex-col gap-1 animate-in fade-in zoom-in-95 duration-150">
                 <div className="px-2.5 py-1.5 border-b border-sand/20 flex items-center justify-between">
                   <span className="text-[10px] font-heading font-bold uppercase text-sand tracking-wider">

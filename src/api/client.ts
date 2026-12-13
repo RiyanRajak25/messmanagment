@@ -14,8 +14,8 @@ import {
   UserRole,
 } from '../types';
 import { getOrCreateCsrfToken, sanitizePayload, recordSecurityEvent } from '../utils/security';
+import { runtimeConfig } from '../config/runtime';
 
-const API_BASE = '/api';
 const REQUEST_TIMEOUT_MS = 15_000;
 
 function getAuthHeaders(): HeadersInit {
@@ -52,7 +52,7 @@ function getAuthHeaders(): HeadersInit {
 }
 
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-  const url = `${API_BASE}${endpoint}`;
+  const url = `${runtimeConfig.apiBaseUrl}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
 
   // Sanitize body if it is JSON string
   let sanitizedBody = options.body;
@@ -116,10 +116,10 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
 export const api = {
   // Auth
   auth: {
-    login: (email: string, role?: UserRole) =>
+    login: (email: string, password: string, role?: UserRole) =>
       request<{ user: AppUser; token: string; role: UserRole; mess_id?: string | null }>('/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ email, role }),
+        body: JSON.stringify({ email, password, role }),
       }),
   },
 

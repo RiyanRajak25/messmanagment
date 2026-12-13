@@ -32,21 +32,14 @@ function getAuthActor(request: Request): { id: string; name: string; role: UserR
 
       // Check user existence in DB
       const db = StorageEngine.getData();
-      const matched = db.users.find((u) => u.id === decoded.id || u.email === decoded.email);
-      if (matched) {
-        return {
-          id: matched.id,
-          name: matched.name,
-          role: matched.role,
-          mess_id: matched.mess_id || null,
-        };
-      }
+      const matched = db.users.find((u) => u.id === decoded.id && u.is_active);
+      if (!matched) return null;
 
       return {
-        id: decoded.id || 'user-unknown',
-        name: decoded.name || 'Anonymous User',
-        role: decoded.role || 'mess_manager',
-        mess_id: decoded.mess_id || null,
+        id: matched.id,
+        name: matched.name,
+        role: matched.role,
+        mess_id: matched.mess_id || null,
       };
     } catch {
       return null;
@@ -59,13 +52,15 @@ export const handlers = [
   // 1. Auth Login (Mock JWT)
   http.post('/api/auth/login', async ({ request }) => {
     await simulateLatency();
-    const body = (await request.json()) as { email: string; role?: UserRole };
+    const body = (await request.json()) as { email: string; password: string; role?: UserRole };
     const db = StorageEngine.getData();
 
     const sanitizedEmail = sanitizeInput(body.email || '').toLowerCase();
-    const user = db.users.find((u) => u.email.toLowerCase() === sanitizedEmail || (body.role && u.role === body.role));
+    const user = db.users.find(
+      (candidate) => candidate.email.toLowerCase() === sanitizedEmail && (!body.role || candidate.role === body.role)
+    );
 
-    if (!user) {
+    if (!user || !user.is_active) {
       return HttpResponse.json({ error: 'Invalid credentials or inactive service identity' }, { status: 401 });
     }
 

@@ -7,9 +7,12 @@ import { RoleGuard } from './components/RoleGuard';
 import { Login } from './pages/Login';
 import { Forbidden } from './pages/Forbidden';
 import { NotFound } from './pages/NotFound';
-import { DesignSystem } from './pages/DesignSystem';
-import { BrandPage } from './pages/BrandPage';
 import { ErrorBoundary } from './components/ErrorBoundary';
+
+const DesignSystem = React.lazy(() =>
+  import('./pages/DesignSystem').then((module) => ({ default: module.DesignSystem }))
+);
+const BrandPage = React.lazy(() => import('./pages/BrandPage'));
 
 // Lazy-loaded role-split modules
 const AdminDashboard = React.lazy(() => import('./roles/admin/AdminDashboard'));
@@ -76,14 +79,16 @@ export const App: React.FC = () => {
             <Route
               path="/design-system"
               element={
-                <AppShell>
-                  <DesignSystem />
-                </AppShell>
+                <Suspense fallback={<OperationalLoading />}>
+                  <AppShell>
+                    <DesignSystem />
+                  </AppShell>
+                </Suspense>
               }
             />
 
             {/* Living Brand Specification (HIMRASAD Institutional Identity) */}
-            <Route path="/brand" element={<BrandPage />} />
+            <Route path="/brand" element={<Suspense fallback={<OperationalLoading />}><BrandPage /></Suspense>} />
 
             {/* 403 & 404 */}
             <Route

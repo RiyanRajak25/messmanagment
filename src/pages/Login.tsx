@@ -18,12 +18,14 @@ import {
   KeyRound,
 } from 'lucide-react';
 import { rateLimiter, evaluatePasswordStrength } from '../utils/security';
+import { runtimeConfig } from '../config/runtime';
 
 export const Login: React.FC = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState('storekeeper@messmunch.edu');
-  const [password, setPassword] = useState('HimRasad@2026#Secure');
+  const [email, setEmail] = useState(runtimeConfig.useMockApi ? 'storekeeper@messmunch.edu' : '');
+  const [password, setPassword] = useState('');
+  const isDemoMode = runtimeConfig.useMockApi;
   const [showPassword, setShowPassword] = useState(false);
   const [selectedRole, setSelectedRole] = useState<UserRole>('store_keeper');
   const [isLoading, setIsLoading] = useState(false);
@@ -97,7 +99,7 @@ export const Login: React.FC = () => {
 
     setIsLoading(true);
     try {
-      await login(email, selectedRole);
+      const authenticatedRole = await login(email, isDemoMode ? '' : password, isDemoMode ? selectedRole : undefined);
       const roleRouteMap: Record<UserRole, string> = {
         administrator: '/admin',
         store_keeper: '/store',
@@ -105,7 +107,7 @@ export const Login: React.FC = () => {
         finance_staff: '/finance',
         vendor: '/vendor',
       };
-      navigate(roleRouteMap[selectedRole]);
+      navigate(roleRouteMap[authenticatedRole]);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Invalid credentials or inactive service identity';
       setErrorMessage(msg);
@@ -151,7 +153,7 @@ export const Login: React.FC = () => {
           <div className="pt-4 flex flex-wrap items-center gap-2 text-[11px] font-mono text-sand/80">
             <span className="px-2 py-0.5 rounded bg-white/10 border border-white/20 flex items-center gap-1.5">
               <ShieldCheck className="w-3 h-3 text-success" />
-              <span>TLS 1.3 Strict Simulated Protocol</span>
+              <span>{isDemoMode ? 'Local demo API • simulated authentication' : 'Backend API authentication'}</span>
             </span>
             <span className="px-2 py-0.5 rounded bg-white/10 border border-white/20 flex items-center gap-1.5">
               <Lock className="w-3 h-3 text-gold" />
@@ -181,51 +183,59 @@ export const Login: React.FC = () => {
               Operational Authentication
             </h1>
             <p className="text-xs md:text-sm text-pine/80 mt-1">
-              Select an authorized institutional role or enter registered service credentials.
+              {isDemoMode
+                ? 'Select an authorized institutional role or enter registered service credentials.'
+                : 'Enter your registered service credentials to continue.'}
             </p>
           </div>
 
-          {/* Quick Demo Appointment Switcher Cards */}
-          <div className="space-y-2">
-            <span className="text-[11px] font-heading font-bold uppercase tracking-wider text-olive block">
-              Select Authorized Role:
-            </span>
-            <div className="grid grid-cols-1 gap-2">
-              {demoAccounts.map((acc) => {
-                const isSelected = selectedRole === acc.role;
-                return (
-                  <button
-                    key={acc.role}
-                    type="button"
-                    onClick={() => handleSelectRole(acc)}
-                    className={`p-3 rounded-card text-left transition-all flex items-center justify-between border ${
-                      isSelected
-                        ? 'bg-white border-2 border-olive shadow-subtle'
-                        : 'bg-white/70 border-sand hover:bg-white hover:border-olive/60'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`w-9 h-9 rounded-control flex items-center justify-center font-heading font-extrabold text-xs shrink-0 ${
-                          isSelected ? 'bg-olive text-snow' : 'bg-sand/30 text-olive-deep'
+          {isDemoMode && (
+            <>
+              <div className="space-y-2">
+                <span className="text-[11px] font-heading font-bold uppercase tracking-wider text-olive block">
+                  Select Authorized Role:
+                </span>
+                <div className="grid grid-cols-1 gap-2">
+                  {demoAccounts.map((acc) => {
+                    const isSelected = selectedRole === acc.role;
+                    return (
+                      <button
+                        key={acc.role}
+                        type="button"
+                        onClick={() => handleSelectRole(acc)}
+                        className={`p-3 rounded-card text-left transition-all flex items-center justify-between border ${
+                          isSelected
+                            ? 'bg-white border-2 border-olive shadow-subtle'
+                            : 'bg-white/70 border-sand hover:bg-white hover:border-olive/60'
                         }`}
                       >
-                        {acc.name.charAt(0)}
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-olive-deep flex items-center gap-2">
-                          <span>{acc.name}</span>
-                          <span className="text-[10px] text-olive font-medium">({acc.title})</span>
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={`w-9 h-9 rounded-control flex items-center justify-center font-heading font-extrabold text-xs shrink-0 ${
+                              isSelected ? 'bg-olive text-snow' : 'bg-sand/30 text-olive-deep'
+                            }`}
+                          >
+                            {acc.name.charAt(0)}
+                          </div>
+                          <div>
+                            <div className="text-xs font-bold text-olive-deep flex items-center gap-2">
+                              <span>{acc.name}</span>
+                              <span className="text-[10px] text-olive font-medium">({acc.title})</span>
+                            </div>
+                            <div className="text-[11px] text-pine/70 font-medium">{acc.tag}</div>
+                          </div>
                         </div>
-                        <div className="text-[11px] text-pine/70 font-medium">{acc.tag}</div>
-                      </div>
-                    </div>
-                    {isSelected && <ShieldCheck className="w-4 h-4 text-success shrink-0" />}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+                        {isSelected && <ShieldCheck className="w-4 h-4 text-success shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <p className="rounded-control border border-saffron/30 bg-saffron/10 px-3 py-2 text-xs text-pine" role="note">
+                Development demo mode is active. The mock API does not validate passwords or provide production authentication.
+              </p>
+            </>
+          )}
 
           {/* Error / Lockout Banner */}
           {errorMessage && (
@@ -266,51 +276,52 @@ export const Login: React.FC = () => {
               </div>
             </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-bold text-olive-deep">
-                  Security Passcode
-                </label>
-                <span className="text-[10px] font-mono text-pine/60">
-                  Rating: <strong className="text-olive">{passStrength.label}</strong>
-                </span>
-              </div>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={lockoutSeconds > 0}
-                  required
-                  className="w-full px-3.5 py-2.5 pr-10 text-xs rounded-control border border-sand bg-snow text-pine focus:outline-none focus:ring-3 focus:ring-glacier focus:border-glacier transition-all font-mono disabled:opacity-50"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-pine/60 hover:text-olive transition-colors"
-                  tabIndex={-1}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-
-              {/* Password strength mini bar */}
-              <div className="mt-1.5 flex items-center gap-1">
-                {[1, 2, 3, 4].map((step) => (
-                  <div
-                    key={step}
-                    className={`h-1 flex-1 rounded-full transition-colors ${
-                      passStrength.score >= step
-                        ? passStrength.score >= 3
-                          ? 'bg-success'
-                          : 'bg-gold'
-                        : 'bg-sand/30'
-                    }`}
+            {!isDemoMode && (
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-bold text-olive-deep">
+                    Security Passcode
+                  </label>
+                  <span className="text-[10px] font-mono text-pine/60">
+                    Rating: <strong className="text-olive">{passStrength.label}</strong>
+                  </span>
+                </div>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    disabled={lockoutSeconds > 0}
+                    required
+                    className="w-full px-3.5 py-2.5 pr-10 text-xs rounded-control border border-sand bg-snow text-pine focus:outline-none focus:ring-3 focus:ring-glacier focus:border-glacier transition-all font-mono disabled:opacity-50"
                   />
-                ))}
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-pine/60 hover:text-olive transition-colors"
+                    tabIndex={-1}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+
+                <div className="mt-1.5 flex items-center gap-1">
+                  {[1, 2, 3, 4].map((step) => (
+                    <div
+                      key={step}
+                      className={`h-1 flex-1 rounded-full transition-colors ${
+                        passStrength.score >= step
+                          ? passStrength.score >= 3
+                            ? 'bg-success'
+                            : 'bg-gold'
+                          : 'bg-sand/30'
+                      }`}
+                    />
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             <button
               type="submit"
@@ -328,7 +339,9 @@ export const Login: React.FC = () => {
           </div>
 
           <div className="text-center text-[10px] text-sand font-mono tracking-wider">
-            RESTRICTED INSTITUTIONAL PORTAL • ALL TRANSACTIONS ARE CRYPTOGRAPHICALLY SIGNED & AUDITED
+            {isDemoMode
+              ? 'DEVELOPMENT DEMO • SAMPLE DATA ONLY • NOT FOR OPERATIONAL USE'
+              : 'INSTITUTIONAL PORTAL • SERVER-SIDE AUDITING REQUIRED FOR PRODUCTION'}
           </div>
         </div>
       </div>

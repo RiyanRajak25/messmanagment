@@ -131,25 +131,27 @@ export const StorageEngine = {
   getCentralStock(): DerivedStock[] {
     const items = db.items;
     const txs = db.stockTransactions;
+    const balanceByItem = new Map<string, { quantity: number; lastReceived?: string }>();
+
+    for (const tx of txs) {
+      const balance = balanceByItem.get(tx.item_id) || { quantity: 0 };
+      if (tx.destination === 'central_store') {
+        balance.quantity += tx.quantity;
+        if (!balance.lastReceived || new Date(tx.created_at) > new Date(balance.lastReceived)) {
+          balance.lastReceived = tx.created_at;
+        }
+      }
+      if (tx.source === 'central_store') {
+        balance.quantity -= tx.quantity;
+      }
+      balanceByItem.set(tx.item_id, balance);
+    }
 
     return items.map((item) => {
       // Stock = (receipts to central_store) - (issues from central_store) - (adjustments from central_store)
-      let qty = 0;
-      let lastReceived: string | undefined = undefined;
-
-      for (const tx of txs) {
-        if (tx.item_id === item.id) {
-          if (tx.destination === 'central_store') {
-            qty += tx.quantity;
-            if (!lastReceived || new Date(tx.created_at) > new Date(lastReceived)) {
-              lastReceived = tx.created_at;
-            }
-          }
-          if (tx.source === 'central_store') {
-            qty -= tx.quantity;
-          }
-        }
-      }
+      const balance = balanceByItem.get(item.id);
+      const qty = balance?.quantity || 0;
+      const lastReceived = balance?.lastReceived;
 
       // Determine days left roughly based on threshold (or fallback)
       const avgDailyUse = Math.max(1, item.reorder_threshold / 10);
@@ -186,25 +188,25 @@ export const StorageEngine = {
   // Derived Mess Stock for a specific mess
   getMessStock(messId: string): DerivedStock[] {
     const items = db.items;
-    const txs = db.stockTransactions;
+    const receivedByItem = new Map<string, number>();
+    for (const tx of db.stockTransactions) {
+      if (tx.destination === 'mess' && tx.mess_id === messId) {
+        receivedByItem.set(tx.item_id, (receivedByItem.get(tx.item_id) || 0) + tx.quantity);
+      }
+    }
+
     const consumptions = db.consumptionRecords.filter((c) => c.mess_id === messId);
+    const consumedByItem = new Map<string, number>();
+    for (const consumption of consumptions) {
+      consumedByItem.set(
+        consumption.item_id,
+        (consumedByItem.get(consumption.item_id) || 0) + consumption.quantity_used
+      );
+    }
 
     return items.map((item) => {
-      // Received by mess from central_store
-      let received = 0;
-      for (const tx of txs) {
-        if (tx.item_id === item.id && tx.destination === 'mess' && tx.mess_id === messId) {
-          received += tx.quantity;
-        }
-      }
-
-      // Consumed by mess
-      let consumed = 0;
-      for (const c of consumptions) {
-        if (c.item_id === item.id) {
-          consumed += c.quantity_used;
-        }
-      }
+      const received = receivedByItem.get(item.id) || 0;
+      const consumed = consumedByItem.get(item.id) || 0;
 
       const qty = Math.max(0, received - consumed);
       const avgDaily = Math.max(1, consumed / Math.max(1, consumptions.length) || 10);

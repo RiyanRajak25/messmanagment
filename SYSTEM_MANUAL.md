@@ -47,6 +47,8 @@
   - Production Crash Shield (`ErrorBoundary`) preventing white screens and stack trace leakage.
   - Sensitive financial data masking toggle (`maskSensitive`).
 
+> **Deployment boundary:** this repository currently implements a browser-based demo, not a production backend. MSW and localStorage are development/demo infrastructure; the sample authentication, client-side role guards, audit records, and persistence are not production security controls. A server-side API, identity provider, database, authorization policy, and server-verified audit trail must be implemented before handling real institutional or financial data.
+
 ---
 
 ### 3. User Roles, Credentials & Quick Switcher

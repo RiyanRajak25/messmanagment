@@ -1,7 +1,9 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { AppUser, UserRole } from '../types';
 import { api } from '../api/client';
 import { recordSecurityEvent, rateLimiter } from '../utils/security';
+import { runtimeConfig } from '../config/runtime';
 
 interface AuthContextType {
   user: AppUser | null;
@@ -9,7 +11,7 @@ interface AuthContextType {
   role: UserRole | null;
   mess_id: string | null;
   isAuthenticated: boolean;
-  login: (email: string, role?: UserRole) => Promise<void>;
+  login: (email: string, password: string, role?: UserRole) => Promise<UserRole>;
   logout: (reason?: string | React.MouseEvent) => void;
   switchRole: (role: UserRole) => Promise<void>;
   resetDemoData: () => Promise<void>;
@@ -37,6 +39,7 @@ function isTokenValid(token: string | null): boolean {
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const queryClient = useQueryClient();
   const [token, setToken] = useState<string | null>(() => {
     const savedToken = localStorage.getItem(TOKEN_KEY);
     if (savedToken && isTokenValid(savedToken)) {
@@ -54,7 +57,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return null;
     }
     const savedUser = localStorage.getItem(USER_KEY);
-    return savedUser ? JSON.parse(savedUser) : null;
+    if (!savedUser) return null;
+    try {
+      return JSON.parse(savedUser) as AppUser;
+    } catch {
+      localStorage.removeItem(USER_KEY);
+      return null;
+    }
   });
 
   const [sessionRemainingSeconds, setSessionRemainingSeconds] = useState<number>(INACTIVITY_TIMEOUT_MS / 1000);
@@ -66,17 +75,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = useCallback((reason?: string | React.MouseEvent) => {
     const reasonStr = typeof reason === 'string' ? reason : 'USER_DISCONNECT';
     recordSecurityEvent({
-      type: reasonStr === 'SESSION_TIMEOUT' ? 'SESSION_TIMEOUT' : 'AUTHENTICATION_SUCCESS',
+      type: reasonStr === 'SESSION_TIMEOUT' ? 'SESSION_TIMEOUT' : 'SESSION_LOGOUT',
       severity: 'LOW',
       details: `Session terminated: ${reasonStr}. Identity: ${user?.email || 'unknown'}`,
     });
+    queryClient.clear();
     setUser(null);
     setToken(null);
     localStorage.removeItem(USER_KEY);
     localStorage.removeItem(TOKEN_KEY);
-  }, [user]);
+  }, [queryClient, user]);
 
-  const login = async (email: string, targetRole?: UserRole) => {
+  const login = async (email: string, password: string, targetRole?: UserRole): Promise<UserRole> => {
     // Check brute force rate limiting
     const rateCheck = rateLimiter.check(email);
     if (!rateCheck.allowed) {
@@ -90,7 +100,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     try {
-      const res = await api.auth.login(email, targetRole);
+      const res = await api.auth.login(email, password, targetRole);
+      queryClient.clear();
       setUser(res.user);
       setToken(res.token);
       localStorage.setItem(USER_KEY, JSON.stringify(res.user));
@@ -103,6 +114,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         severity: 'LOW',
         details: `Operational access granted to ${res.user.email} (${res.user.role})`,
       });
+      return res.role;
     } catch (err: unknown) {
       rateLimiter.recordFailure(email);
       recordSecurityEvent({
@@ -115,6 +127,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const switchRole = async (targetRole: UserRole) => {
+    if (!runtimeConfig.useMockApi) {
+      throw new Error('Role switching is only available when the development mock API is enabled.');
+    }
     const emailMap: Record<UserRole, string> = {
       administrator: 'admin@messmunch.edu',
       store_keeper: 'storekeeper@messmunch.edu',
@@ -122,10 +137,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       finance_staff: 'finance@messmunch.edu',
       vendor: 'vendor@kisanagro.in',
     };
-    await login(emailMap[targetRole], targetRole);
+    await login(emailMap[targetRole], '', targetRole);
   };
 
   const resetDemoData = async () => {
+    if (!runtimeConfig.useMockApi) {
+      throw new Error('Demo data reset is only available when the development mock API is enabled.');
+    }
     await api.dev.resetDemoData();
     window.location.reload();
   };
@@ -155,13 +173,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       clearInterval(timer);
     };
   }, [user, logout]);
-
-  // Initial load check - if no user, provide administrator for seamless demonstration
-  useEffect(() => {
-    if (!user) {
-      login('admin@messmunch.edu', 'administrator').catch(() => {});
-    }
-  }, []);
 
   return (
     <AuthContext.Provider

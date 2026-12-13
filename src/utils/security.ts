@@ -243,6 +243,7 @@ export interface SecurityEvent {
     | 'UNAUTHORIZED_ACCESS_ATTEMPT'
     | 'INVALID_TOKEN'
     | 'SESSION_TIMEOUT'
+    | 'SESSION_LOGOUT'
     | 'INJECTION_DETECTED'
     | 'INTEGRITY_VIOLATION';
   severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';

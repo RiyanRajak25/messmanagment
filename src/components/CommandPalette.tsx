@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { runtimeConfig } from '../config/runtime';
 import { UserRole } from '../types';
 import {
   Search,
@@ -444,7 +445,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     },
   ];
 
-  const filteredItems = items.filter(
+  const availableItems = runtimeConfig.useMockApi
+    ? items
+    : items.filter((item) => item.category !== 'Switch Appointment' && item.id !== 'act-reseed');
+  const filteredItems = availableItems.filter(
     (i) =>
       i.title.toLowerCase().includes(query.toLowerCase()) ||
       i.category.toLowerCase().includes(query.toLowerCase())

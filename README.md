@@ -1,6 +1,6 @@
 # HIMRASAD — Institutional Mess & Ration Supply Command
 
-> A production-grade, role-based institutional ration and mess supply management web application built with **React 18 + Vite + TypeScript + Tailwind CSS + Framer Motion**.
+> A role-based institutional ration and mess supply management **frontend demo** built with **React 18 + Vite + TypeScript + Tailwind CSS + Framer Motion**. Its API and authentication are simulated in the browser; it is not a production backend.
 > Features the **HIMRASAD Himalayan visual identity**: disciplined, dependable, mountain-high, calm under pressure, and structured for operational field clarity.
 
 ---
@@ -14,7 +14,7 @@ npm install
 # 2. Run local development server
 npm run dev
 
-# 3. Run automated test suite (18 Vitest unit & integration tests)
+# 3. Run the Vitest unit and integration test suite
 npm test
 
 # 4. Compile production bundle
@@ -96,7 +96,15 @@ Refer to [`DEMO_SCRIPT.md`](file:///c:/Users/RIYAN/Desktop/Projects/mess%20manag
 
 ## 7. Connecting to a Live Backend API
 
-The app utilizes a typed API client in [`src/api/client.ts`](file:///c:/Users/RIYAN/Desktop/Projects/mess%20management/src/api/client.ts) and MSW for offline mocking.
-To connect to a production Node.js / Django / Go REST backend:
-1. Update `API_BASE` in [`src/api/client.ts`](file:///c:/Users/RIYAN/Desktop/Projects/mess%20management/src/api/client.ts) to your backend base URL (e.g. `https://api.himrasad.gov.in`).
-2. Disable MSW initialization in [`src/main.tsx`](file:///c:/Users/RIYAN/Desktop/Projects/mess%20management/src/main.tsx).
+The app uses a typed API client and an MSW/localStorage demo implementation. **There is no server-side API or shared database in this repository.** The mock login does not validate passwords, and browser-side role checks are not a security boundary.
+
+The mock API starts by default in development. To disable it while developing, set:
+
+```env
+VITE_USE_MOCK_API=false
+VITE_API_BASE_URL=/api
+```
+
+In production, mocks are disabled by default. Configure `VITE_API_BASE_URL` to the same-origin API path served by your deployment (or provide the required CSP/connect policy for a separate API origin). To intentionally enable the mock API in a production build for a throwaway demo only, set `VITE_USE_MOCK_API=true`; never use that setting for real accounts or operational data.
+
+The API client sends email and password to `/auth/login`. A production deployment still needs a real backend to validate credentials, enforce authorization and mess-level data boundaries, persist transactions, and provide server-side audit integrity. Implement and test those controls before using the app with real data.

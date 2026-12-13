@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Card } from '../../components/Card';
 import { StatTile } from '../../components/StatTile';
@@ -6,13 +7,13 @@ import { Button } from '../../components/Button';
 import { StatusChip } from '../../components/StatusChip';
 import { Breadcrumb, StatCard, Badge, Accordion } from '../../components/ui';
 import { api } from '../../api/client';
-import { Mess, DerivedStock, PurchaseOrder, Vendor } from '../../types';
-import { MessesView } from './MessesView';
-import { VendorsView } from './VendorsView';
-import { ItemsView } from './ItemsView';
-import { UsersView } from './UsersView';
-import { AuditLogView } from './AuditLogView';
-import { ForecastView } from './ForecastView';
+import { Mess, DerivedStock, PurchaseOrder } from '../../types';
+const MessesView = React.lazy(() => import('./MessesView'));
+const VendorsView = React.lazy(() => import('./VendorsView'));
+const ItemsView = React.lazy(() => import('./ItemsView'));
+const UsersView = React.lazy(() => import('./UsersView'));
+const AuditLogView = React.lazy(() => import('./AuditLogView'));
+const ForecastView = React.lazy(() => import('./ForecastView'));
 import {
   Shield,
   ShieldCheck,
@@ -65,34 +66,14 @@ export const AdminDashboard: React.FC = () => {
     else navigate(`/admin/${tabId}`);
   };
 
-  const [messes, setMesses] = useState<Mess[]>([]);
-  const [stock, setStock] = useState<DerivedStock[]>([]);
-  const [pos, setPos] = useState<PurchaseOrder[]>([]);
-  const [vendors, setVendors] = useState<Vendor[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    async function load() {
-      setIsLoading(true);
-      try {
-        const [mList, sList, poList, vList] = await Promise.all([
-          api.messes.list(),
-          api.inventory.getStock(),
-          api.purchaseOrders.list(),
-          api.vendors.list(),
-        ]);
-        setMesses(mList);
-        setStock(sList);
-        setPos(poList);
-        setVendors(vList);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    load();
-  }, []);
+  const messesQuery = useQuery({ queryKey: ['messes'], queryFn: api.messes.list });
+  const stockQuery = useQuery({ queryKey: ['inventory', 'stock'], queryFn: api.inventory.getStock });
+  const purchaseOrdersQuery = useQuery({ queryKey: ['purchase-orders'], queryFn: api.purchaseOrders.list });
+  const messes: Mess[] = messesQuery.data || [];
+  const stock: DerivedStock[] = stockQuery.data || [];
+  const pos: PurchaseOrder[] = purchaseOrdersQuery.data || [];
+  const dashboardError = [messesQuery.error, stockQuery.error, purchaseOrdersQuery.error]
+    .find((error) => error !== null);
 
   const totalDinersStrength = messes.reduce((acc, m) => acc + m.headcount_capacity, 0);
   const pendingPOs = pos.filter((p) => p.status === 'open' || p.status === 'partially_received');
@@ -118,6 +99,12 @@ export const AdminDashboard: React.FC = () => {
           { label: 'Station Logistics Command' },
         ]}
       />
+
+      {dashboardError && (
+        <div role="alert" className="rounded-control border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">
+          Unable to load the latest command overview data. {dashboardError instanceof Error ? dashboardError.message : 'Please try again.'}
+        </div>
+      )}
 
       {/* Station Commander Command Header (Night Background) */}
       <div className="p-6 md:p-8 bg-night text-snow rounded-card shadow-elevation border border-sand/40 flex flex-col md:flex-row md:items-center justify-between gap-6">

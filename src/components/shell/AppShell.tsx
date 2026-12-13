@@ -28,7 +28,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       <Sidebar />
 
       {/* Main Content Area (Offset by 80px for the compact sidebar rail) */}
-      <div className="flex-1 min-w-0 pl-20 flex flex-col min-h-screen">
+      <div className="flex-1 min-w-0 pl-0 xl:pl-20 flex flex-col min-h-screen">
         {/* Offline Alert Banner */}
         {!isOnline && (
           <div className="bg-danger text-snow text-xs font-bold py-2 px-4 text-center border-b border-sand flex items-center justify-center gap-2 select-none z-50">
@@ -44,7 +44,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         <AlertTicker />
 
         {/* Primary Page Canvas */}
-        <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 md:px-8 py-6 md:py-8">
+        <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 md:px-8 py-6 md:py-8 pb-24 xl:pb-8">
           {children}
         </main>
 
